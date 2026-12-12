@@ -37,6 +37,8 @@ from .services import build_llm, build_stt, build_tts, build_vad
 from .tools import SEARCH_KNOWLEDGE, knowledge_tool_schema, make_knowledge_handler
 from .transcript import TranscriptLogger
 
+INTERRUPTED_PLACEHOLDER = "[bị ngắt lời trước khi nói xong]"
+
 
 async def run_bot(transport: BaseTransport, runner_args: RunnerArguments, cfg: AgentConfig):
     session_id = uuid.uuid4().hex[:8]
@@ -115,7 +117,11 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments, cfg: A
 
     @assistant_aggregator.event_handler("on_assistant_turn_stopped")
     async def on_assistant_turn_stopped(aggregator, message):
-        transcript.write("assistant", message.content, interrupted=message.interrupted)
+        text = message.content
+        if not text and message.interrupted:
+            # Bị ngắt trước khi có chữ nào được tổng hợp: vẫn ghi lại để đếm được số lần ngắt lời.
+            text = INTERRUPTED_PLACEHOLDER
+        transcript.write("assistant", text, interrupted=message.interrupted)
 
     @worker.rtvi.event_handler("on_client_ready")
     async def on_client_ready(rtvi):
