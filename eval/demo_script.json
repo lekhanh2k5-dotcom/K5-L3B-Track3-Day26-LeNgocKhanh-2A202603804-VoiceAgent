@@ -1,0 +1,5 @@
+[
+  {"label": "1. Câu hỏi trong tài liệu: trả lời đúng", "question": "hạn chót nộp bài là mấy giờ", "expect": "Deadline nộp bài lab là khi nào, có được gia hạn không?"},
+  {"label": "2. Câu hỏi ngoài phạm vi: từ chối", "question": "giá vàng hôm nay bao nhiêu", "expect": null},
+  {"label": "3. Ngắt lời bot khi đang nói", "question": "lab Day 17 so sánh những cách RAG nào", "expect": "Day 17 bài lab ngày 17 Agent Knowledge Base so sánh những cách RAG nào?", "interrupt": "thôi, cho mình hỏi tên repo fork phải đặt thế nào"}
+]

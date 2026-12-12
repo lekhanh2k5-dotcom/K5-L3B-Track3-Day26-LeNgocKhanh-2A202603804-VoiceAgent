@@ -85,6 +85,55 @@ def utterance(text: str, api_key: str, base_url: str) -> np.ndarray:
     return np.concatenate(parts)
 
 
+def frame_to_mono(frame) -> np.ndarray:
+    """av.AudioFrame (s16 packed, có thể stereo) -> mono int16 @ OUT_RATE."""
+    channels = len(frame.layout.channels)
+    data = frame.to_ndarray().reshape(-1, channels).astype(np.float32).mean(axis=1)
+    if frame.sample_rate != OUT_RATE:
+        data = resample(data.astype(np.int16).tobytes(), frame.sample_rate, OUT_RATE)
+    return data.astype(np.int16)
+
+
+class Recorder:
+    """Ghi hai luồng (tiếng hỏi gửi đi, tiếng bot nhận về) theo đồng hồ thật rồi trộn.
+
+    Mỗi khối đặt ở vị trí ``max(cuối khối trước, thời điểm đến)`` để jitter mạng không làm
+    chồng hay nén thời gian.
+    """
+
+    def __init__(self):
+        self.t0: float | None = None
+        self.streams: dict[str, list[tuple[int, np.ndarray]]] = {"mic": [], "bot": []}
+        self.ends: dict[str, int] = {"mic": 0, "bot": 0}
+
+    def add(self, stream: str, t: float, samples: np.ndarray) -> None:
+        if self.t0 is None:
+            self.t0 = t
+        pos = max(self.ends[stream], int((t - self.t0) * OUT_RATE) - samples.size)
+        pos = max(pos, 0)
+        self.streams[stream].append((pos, samples))
+        self.ends[stream] = pos + samples.size
+
+    def mix(self) -> np.ndarray:
+        length = max(self.ends.values(), default=0)
+        out = np.zeros(length, dtype=np.int32)
+        for chunks in self.streams.values():
+            for pos, samples in chunks:
+                out[pos : pos + samples.size] += samples
+        return np.clip(out, -32768, 32767).astype(np.int16)
+
+    def save(self, path: Path) -> float:
+        import wave
+
+        audio = self.mix()
+        with wave.open(str(path), "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(OUT_RATE)
+            w.writeframes(audio.tobytes())
+        return self.t0 or 0.0
+
+
 # ----------------------------------------------------------------------------- WebRTC client
 class Caller:
     def __init__(self, server: str):
@@ -109,6 +158,7 @@ class Caller:
                 if wait > 0:
                     await asyncio.sleep(wait)
                 chunk = caller.next_chunk()
+                caller.recorder.add("mic", time.time(), chunk)
                 frame = av.AudioFrame.from_ndarray(chunk.reshape(1, -1), format="s16",
                                                    layout="mono")
                 frame.sample_rate = OUT_RATE
@@ -129,6 +179,7 @@ class Caller:
         self.bot_started = asyncio.Event()
         self.bot_stopped = asyncio.Event()
         self.ready = asyncio.Event()
+        self.recorder = Recorder()
 
         @self.pc.on("track")
         def on_track(track):
@@ -186,7 +237,8 @@ class Caller:
     async def _drain(self, track):
         try:
             while True:
-                await track.recv()
+                frame = await track.recv()
+                self.recorder.add("bot", time.time(), frame_to_mono(frame))
         except Exception:  # noqa: BLE001 - track đóng khi ngắt kết nối
             return
 
@@ -269,7 +321,12 @@ async def run(args) -> Path:
     await asyncio.sleep(1.0)
     await caller.close()
     out = ROOT / "logs" / f"synthetic-{args.label}-{time.strftime('%H%M%S')}.json"
-    out.write_text(json.dumps({"label": args.label, "turns": turns, "events": caller.events},
+    record: dict = {}
+    if args.record:
+        wav = out.with_suffix(".wav")
+        record = {"wav": wav.name, "t0": caller.recorder.save(wav)}
+    out.write_text(json.dumps({"label": args.label, "turns": turns, "events": caller.events,
+                               "cases": cases, **({"record": record} if record else {})},
                               ensure_ascii=False, indent=1), encoding="utf-8")
     return out
 
@@ -287,6 +344,8 @@ def main() -> None:
     parser.add_argument("--settle", type=float, default=2.5,
                         help="Im lặng bao lâu sau khi bot dừng thì coi là xong lượt")
     parser.add_argument("--interrupt-after", type=float, default=1.5)
+    parser.add_argument("--record", action="store_true",
+                        help="Ghi âm cả phiên (tiếng hỏi + tiếng bot) ra logs/synthetic-*.wav")
     args = parser.parse_args()
     out = asyncio.run(run(args))
     print(f"Timeline: {out}")

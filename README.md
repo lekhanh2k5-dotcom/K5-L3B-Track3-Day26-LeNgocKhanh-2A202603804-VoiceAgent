@@ -141,6 +141,9 @@ tổng hợp và gửi qua WebRTC như trình duyệt.
 ```bash
 python tools/synthetic_caller.py eval/tuning_questions.json --label thu
 python tools/summarize_run.py logs/synthetic-thu-*.json logs/transcript-<id>.jsonl
+# video demo: ghi âm cả hai phía rồi dựng MP4 có phụ đề từ log
+python tools/synthetic_caller.py eval/demo_script.json --label demo --record
+python tools/make_demo_video.py logs/synthetic-demo-*.json logs/transcript-<id>.jsonl -o logs/demo.mp4
 ```
 
 ## 3. Tuỳ chỉnh bằng `.env`
