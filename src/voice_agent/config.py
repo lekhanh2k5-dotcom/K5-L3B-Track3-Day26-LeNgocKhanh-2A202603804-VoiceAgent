@@ -59,9 +59,11 @@ class AgentConfig:
 
     stt_provider: str = "openai"
     stt_model: str = ""
+    stt_base_url: str = ""
 
     tts_provider: str = "openai"
     tts_model: str = ""
+    tts_base_url: str = ""
     tts_voice: str = "marin"
     tts_speed: float = 1.0
     tts_instructions: str = ""
@@ -103,6 +105,15 @@ class AgentConfig:
             errors.append("AGENT_NAME không được để trống")
         if not self.knowledge_path.is_file():
             errors.append(f"KNOWLEDGE_PATH không tồn tại: {self.knowledge_path}")
+        # Endpoint tương thích OpenAI (vd OpenRouter) đặt tên model khác OpenAI
+        # ("openai/gpt-4o-mini-transcribe"), nên không dùng model mặc định.
+        for kind in ("stt", "tts"):
+            name = kind.upper()
+            if getattr(self, f"{kind}_base_url"):
+                if getattr(self, f"{kind}_provider") != "openai":
+                    errors.append(f"{name}_BASE_URL chỉ dùng với {name}_PROVIDER=openai")
+                if not getattr(self, f"{kind}_model"):
+                    errors.append(f"{name}_BASE_URL đã đặt thì phải đặt {name}_MODEL")
         if self.tts_provider == "cartesia" and not _looks_like_uuid(self.tts_voice):
             errors.append("TTS_VOICE với cartesia phải là voice id dạng UUID")
 
@@ -122,9 +133,11 @@ class AgentConfig:
             "llm": f"{self.llm_provider}:{self.model_for('llm') or 'default'}"
             + (f" @ {self.llm_base_url}" if self.llm_base_url else ""),
             "llm params": f"temperature={self.llm_temperature}, max_tokens={self.llm_max_tokens}",
-            "stt": f"{self.stt_provider}:{self.model_for('stt') or 'default'}",
+            "stt": f"{self.stt_provider}:{self.model_for('stt') or 'default'}"
+            + (f" @ {self.stt_base_url}" if self.stt_base_url else ""),
             "tts": f"{self.tts_provider}:{self.model_for('tts') or 'default'} "
-            f"voice={self.tts_voice} speed={self.tts_speed}",
+            f"voice={self.tts_voice} speed={self.tts_speed}"
+            + (f" @ {self.tts_base_url}" if self.tts_base_url else ""),
             "vad": f"stop_secs={self.vad_stop_secs}, confidence={self.vad_confidence}",
             "interruptions": str(self.allow_interruptions),
             **{
@@ -166,8 +179,10 @@ def load_config(env: Mapping[str, str] | None = None) -> AgentConfig:
         llm_max_tokens=_parse(errors, "LLM_MAX_TOKENS", get("LLM_MAX_TOKENS", "300"), int),
         stt_provider=get("STT_PROVIDER", "openai").lower() or "openai",
         stt_model=get("STT_MODEL"),
+        stt_base_url=get("STT_BASE_URL"),
         tts_provider=get("TTS_PROVIDER", "openai").lower() or "openai",
         tts_model=get("TTS_MODEL"),
+        tts_base_url=get("TTS_BASE_URL"),
         tts_voice=get("TTS_VOICE", "marin"),
         tts_speed=_parse(errors, "TTS_SPEED", get("TTS_SPEED", "1.0"), float),
         tts_instructions=get("TTS_INSTRUCTIONS"),

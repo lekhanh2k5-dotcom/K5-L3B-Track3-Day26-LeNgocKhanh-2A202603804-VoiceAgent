@@ -136,6 +136,7 @@ def session_config_record(cfg: AgentConfig) -> dict[str, object]:
         "llm_max_tokens": cfg.llm_max_tokens,
         "llm_temperature": cfg.llm_temperature,
         "stt": f"{cfg.stt_provider}:{cfg.model_for('stt') or 'default'}",
+        "base_urls": {"llm": cfg.llm_base_url, "stt": cfg.stt_base_url, "tts": cfg.tts_base_url},
         "tts": f"{cfg.tts_provider}:{cfg.model_for('tts') or 'default'}",
         "tts_voice": cfg.tts_voice,
         "vad_stop_secs": cfg.vad_stop_secs,

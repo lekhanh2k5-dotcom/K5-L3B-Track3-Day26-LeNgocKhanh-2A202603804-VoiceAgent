@@ -58,16 +58,15 @@ def ping_provider(cfg, provider: str) -> tuple[bool, str]:
     import httpx
 
     key = cfg.api_key(provider)
+    openai_base = (
+        cfg.llm_base_url.rstrip("/")
+        if cfg.llm_base_url and provider == cfg.llm_provider
+        else "https://api.openai.com/v1"
+    )
+    # OpenRouter cho xem /models không cần key -> dùng /key để thật sự kiểm tra key.
+    openai_check = "/key" if "openrouter.ai" in openai_base else "/models"
     requests = {
-        "openai": (
-            (
-                cfg.llm_base_url.rstrip("/")
-                if cfg.llm_base_url and provider == cfg.llm_provider
-                else "https://api.openai.com/v1"
-            )
-            + "/models",
-            {"Authorization": f"Bearer {key}"},
-        ),
+        "openai": (openai_base + openai_check, {"Authorization": f"Bearer {key}"}),
         "anthropic": (
             "https://api.anthropic.com/v1/models",
             {"x-api-key": key, "anthropic-version": "2023-06-01"},
@@ -127,7 +126,10 @@ def cmd_run(args: argparse.Namespace) -> int:
         return 1
     cmd = [sys.executable, "-m", "voice_agent.bot", "--host", args.host, "--port", str(args.port)]
     print(f"→ Mở trình duyệt: http://localhost:{args.port}/client  (Ctrl+C để dừng)")
-    return subprocess.call(cmd, env=os.environ.copy())
+    # Windows: khi log bị redirect ra file, Python dùng cp1252 và crash lúc Pipecat in banner
+    # Unicode. Ép UTF-8 cho tiến trình con.
+    env = {**os.environ, "PYTHONIOENCODING": "utf-8"}
+    return subprocess.call(cmd, env=env)
 
 
 CONFIG_KEYS = ("llm", "llm_max_tokens", "vad_stop_secs", "tts_voice", "allow_interruptions")
