@@ -18,5 +18,5 @@ Link video: <dán link Google Drive vào đây>
 
 | Công cụ | Dùng cho phần nào |
 | --- | --- |
-| Claude Code (Claude Opus 5.5) | Soạn nháp `knowledge/faq.md` từ README/SUBMISSION/RUBRIC của các repo lab Day 16–26 (mình đã đối chiếu lại nội dung), viết `eval/questions.json`, viết code + test bài nâng cao C (đo latency tự động: `latency.py`, lệnh `voice-agent latency`), soạn khung `ARCHITECTURE.md` và `docs/EVALUATION.md` |
+| Claude Code (Claude Opus 5.5) | Soạn nháp `knowledge/faq.md` từ README/SUBMISSION/RUBRIC của các repo lab Day 16–26 (mình đã đối chiếu lại nội dung), viết `eval/questions.json`, viết code + test cho STT/TTS qua OpenRouter (`compat_tts.py`, `STT_BASE_URL`, `TTS_BASE_URL`) và bài nâng cao C (đo latency tự động: `latency.py`, lệnh `voice-agent latency`), soạn khung `ARCHITECTURE.md` và `docs/EVALUATION.md` |
 | — | Số liệu latency, transcript và kết quả đánh giá bằng giọng nói là do mình chạy thật và lấy từ `logs/`, không do AI tạo |
