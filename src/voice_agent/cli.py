@@ -1,4 +1,4 @@
-"""CLI: voice-agent {check, ask, eval, run, submission-check}."""
+"""CLI: voice-agent {check, ask, eval, run, latency, submission-check}."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ import sys
 from .config import PROJECT_ROOT, ConfigError, load_config
 from .evaluation import accuracy, load_cases, run_eval
 from .knowledge import KnowledgeBase
+from .latency import expand_paths, load_session_latencies, summarize
 from .tools import search_knowledge
 
 EVAL_PATH = PROJECT_ROOT / "eval" / "questions.json"
@@ -129,6 +130,41 @@ def cmd_run(args: argparse.Namespace) -> int:
     return subprocess.call(cmd, env=os.environ.copy())
 
 
+CONFIG_KEYS = ("llm", "llm_max_tokens", "vad_stop_secs", "tts_voice", "allow_interruptions")
+
+
+def _format_stats(stats: dict[str, float]) -> str:
+    if not stats["n"]:
+        return "n=0"
+    return (
+        f"n={stats['n']:<3} mean={stats['mean']:.2f}s  p50={stats['p50']:.2f}s  "
+        f"p90={stats['p90']:.2f}s  max={stats['max']:.2f}s"
+    )
+
+
+def cmd_latency(args: argparse.Namespace) -> int:
+    """In latency trung bình / p90 theo từng phiên và tổng, từ transcript JSONL."""
+    paths = expand_paths(args.paths, PROJECT_ROOT / "logs")
+    if not paths:
+        print("Không tìm thấy transcript nào. Chạy voice-agent run và hỏi vài câu trước.")
+        return 1
+    all_values: list[float] = []
+    for path in paths:
+        try:
+            config, values = load_session_latencies(path)
+        except (OSError, ValueError) as exc:
+            print(f"✗ {path}: {exc}")
+            return 1
+        all_values.extend(values)
+        conf = " ".join(f"{k}={config[k]}" for k in CONFIG_KEYS if k in config)
+        print(f"{path.name}  {_format_stats(summarize(values))}")
+        if conf:
+            print(f"    {conf}")
+    if len(paths) > 1:
+        print(f"\nTổng {len(paths)} phiên  {_format_stats(summarize(all_values))}")
+    return 0
+
+
 def has_video_link(text: str) -> bool:
     """Có link file Google Drive không (chỉ kiểm tra dạng link, không kiểm tra quyền xem)."""
     return DRIVE_FILE_LINK.search(text) is not None
@@ -218,6 +254,12 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--host", default="localhost")
     run.add_argument("--port", type=int, default=7860)
     run.set_defaults(func=cmd_run)
+
+    lat = sub.add_parser("latency", help="Latency mỗi lượt (mean, p50, p90) từ transcript")
+    lat.add_argument(
+        "paths", nargs="*", help="File transcript JSONL (hỗ trợ *). Mặc định: logs/transcript-*"
+    )
+    lat.set_defaults(func=cmd_latency)
 
     sub.add_parser("submission-check", help="Checklist trước khi nộp bài").set_defaults(
         func=cmd_submission_check

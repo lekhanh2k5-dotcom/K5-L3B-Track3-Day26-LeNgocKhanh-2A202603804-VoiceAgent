@@ -31,6 +31,7 @@ from pipecat.workers.runner import WorkerRunner
 
 from .config import AgentConfig, load_config
 from .knowledge import KnowledgeBase
+from .latency import CONFIG_ROLE, LATENCY_ROLE, TurnLatency, make_latency_observer
 from .prompts import build_system_prompt
 from .services import build_llm, build_stt, build_tts, build_vad
 from .tools import SEARCH_KNOWLEDGE, knowledge_tool_schema, make_knowledge_handler
@@ -42,6 +43,8 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments, cfg: A
     transcript = TranscriptLogger(session_id)
     kb = KnowledgeBase.from_file(cfg.knowledge_path)
     logger.info("Session {} | KB {} mục | {}", session_id, len(kb), cfg.summary())
+    # Ghi cấu hình (không có key) vào đầu transcript để biết mỗi phiên tuning dùng cấu hình nào.
+    transcript.write(CONFIG_ROLE, "session start", **session_config_record(cfg))
 
     stt = build_stt(cfg)
     llm = build_llm(cfg, build_system_prompt(cfg))
@@ -70,10 +73,26 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments, cfg: A
         ]
     )
 
+    def on_turn_latency(turn: TurnLatency) -> None:
+        logger.info(
+            "latency={:.2f}s (response={:.2f}s + vad_stop={}s)",
+            turn.latency_s,
+            turn.response_s,
+            cfg.vad_stop_secs,
+        )
+        transcript.write(
+            LATENCY_ROLE,
+            f"{turn.latency_s:.2f}s",
+            latency_s=round(turn.latency_s, 3),
+            response_s=round(turn.response_s, 3),
+            vad_stop_secs=cfg.vad_stop_secs,
+        )
+
     worker = PipelineWorker(
         pipeline,
         # enable_metrics: log TTFB/processing time của STT, LLM, TTS -> dùng cho bảng latency.
         params=PipelineParams(enable_metrics=True, enable_usage_metrics=True),
+        observers=[make_latency_observer(cfg.vad_stop_secs, on_turn_latency)],
     )
     runner = WorkerRunner(handle_sigint=runner_args.handle_sigint)
     await runner.add_workers(worker)
@@ -108,6 +127,23 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments, cfg: A
         await runner.cancel()
 
     await runner.run()
+
+
+def session_config_record(cfg: AgentConfig) -> dict[str, object]:
+    """Các tham số tuning của phiên — không chứa API key."""
+    return {
+        "llm": f"{cfg.llm_provider}:{cfg.model_for('llm') or 'default'}",
+        "llm_max_tokens": cfg.llm_max_tokens,
+        "llm_temperature": cfg.llm_temperature,
+        "stt": f"{cfg.stt_provider}:{cfg.model_for('stt') or 'default'}",
+        "tts": f"{cfg.tts_provider}:{cfg.model_for('tts') or 'default'}",
+        "tts_voice": cfg.tts_voice,
+        "vad_stop_secs": cfg.vad_stop_secs,
+        "vad_confidence": cfg.vad_confidence,
+        "allow_interruptions": cfg.allow_interruptions,
+        "kb_top_k": cfg.kb_top_k,
+        "kb_min_score": cfg.kb_min_score,
+    }
 
 
 async def bot(runner_args: RunnerArguments):
