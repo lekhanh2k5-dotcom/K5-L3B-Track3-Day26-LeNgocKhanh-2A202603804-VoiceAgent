@@ -2,9 +2,10 @@
 
 ## Người nộp
 
-- Họ tên và MSSV (hoặc tên nhóm):
-- Lớp (L3A / L3B):
-- Domain đã chọn:
+- Họ tên và MSSV (hoặc tên nhóm): Lê Ngọc Khánh — 2A202603804 (bài cá nhân)
+- Lớp (L3A / L3B): L3B
+- Domain đã chọn: Trợ giảng AI20K Track 3 — hỏi đáp về các bài lab Phase 2 (Day 16 đến Day 26):
+  nội dung từng lab, deadline, cách nộp bài, đặt tên repo, quy định dùng AI, tiêu chí chấm.
 
 ## Video demo
 
@@ -17,6 +18,5 @@ Link video: <dán link Google Drive vào đây>
 
 | Công cụ | Dùng cho phần nào |
 | --- | --- |
-| | |
-
-Không dùng AI thì ghi "Không sử dụng".
+| Claude Code (Claude Opus 5.5) | Soạn nháp `knowledge/faq.md` từ README/SUBMISSION/RUBRIC của các repo lab Day 16–26 (mình đã đối chiếu lại nội dung), viết `eval/questions.json`, viết code + test bài nâng cao C (đo latency tự động: `latency.py`, lệnh `voice-agent latency`), soạn khung `ARCHITECTURE.md` và `docs/EVALUATION.md` |
+| — | Số liệu latency, transcript và kết quả đánh giá bằng giọng nói là do mình chạy thật và lấy từ `logs/`, không do AI tạo |

@@ -1,5 +1,10 @@
 # Day 26 — Multimodal 2: Voice Agent hỏi đáp
 
+> **Bài nộp của Lê Ngọc Khánh (2A202603804, L3B).** Domain: **Trợ giảng AI20K** — voice agent hỏi
+> đáp về các bài lab Phase 2 Track 3 (Day 16–26): deadline, cách nộp, đặt tên repo, quy định dùng
+> AI, tiêu chí chấm, nội dung từng lab. Bài nâng cao: **C — đo latency tự động**
+> (`voice-agent latency`). Báo cáo: [`report/README.md`](report/README.md).
+
 Track 3A / 3B · Voice model & agent
 
 | | |
@@ -127,6 +132,7 @@ Lệnh offline hữu ích (không cần mic, không gọi API):
 ```bash
 voice-agent ask "độ trễ là gì"     # xem tool search_knowledge trả gì
 voice-agent eval                   # retrieval accuracy trên eval/questions.json
+voice-agent latency                # latency mỗi lượt (mean/p50/p90) từ logs/transcript-*.jsonl
 ```
 
 ## 3. Tuỳ chỉnh bằng `.env`
