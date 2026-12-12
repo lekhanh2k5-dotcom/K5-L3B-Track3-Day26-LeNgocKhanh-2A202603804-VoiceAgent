@@ -222,6 +222,7 @@ async def run(args) -> Path:
     api_key = os.environ["OPENAI_API_KEY"]
     base_url = os.environ.get("TTS_BASE_URL") or "https://openrouter.ai/api/v1"
     cases = [c for f in args.questions for c in json.loads(Path(f).read_text(encoding="utf-8"))]
+    cases = cases[args.skip :]
     if args.limit:
         cases = cases[: args.limit]
     audio = [(c, utterance(c["question"], api_key, base_url),
@@ -281,6 +282,7 @@ def main() -> None:
     parser.add_argument("questions", nargs="+", help="Một hoặc nhiều file JSON list câu hỏi")
     parser.add_argument("--label", default="run")
     parser.add_argument("--server", default="http://localhost:7860")
+    parser.add_argument("--skip", type=int, default=0, help="Bỏ qua N câu đầu (chạy tiếp phiên dở)")
     parser.add_argument("--limit", type=int, default=0)
     parser.add_argument("--settle", type=float, default=2.5,
                         help="Im lặng bao lâu sau khi bot dừng thì coi là xong lượt")
