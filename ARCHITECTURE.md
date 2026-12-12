@@ -149,9 +149,9 @@ mới nên chưa dùng.
 
 | Tình huống | Hành vi mong muốn | Đã kiểm tra? |
 | --- | --- | --- |
-| Câu hỏi ngoài tài liệu | Từ chối lịch sự, gợi ý chủ đề khác | Có: "giá vàng hôm nay" bị từ chối và gợi ý hỏi chủ đề khác ở cả 5 phiên tuning (`docs/EVALUATION.md` mục 2) |
+| Câu hỏi ngoài tài liệu | Từ chối lịch sự, gợi ý chủ đề khác | Có: 4/4 câu ngoài phạm vi của bộ eval (giá vàng, thời tiết, nấu phở, bóng đá) bị từ chối và gợi ý hỏi về khoá AI20K, cộng 5/5 lần "giá vàng" ở các phiên tuning (`docs/EVALUATION.md` mục 2) |
 | STT nghe sai / câu mơ hồ | Hỏi lại một câu ngắn | Có: câu 13 ("bài bên Marc tàu hai bán lẻ") và 14 ("Filenchu quen không") bot hỏi lại, không bịa |
-| Người dùng ngắt lời | Bot dừng phát ngay (`ALLOW_INTERRUPTIONS=true`), nghe câu mới; transcript ghi `interrupted=true` | Chưa đo tự động: tình huống ngắt lời (`eval/interrupt_case.json`) không chạy được vì hết credit OpenRouter; kiểm tra bằng tay trong video demo |
+| Người dùng ngắt lời | Bot dừng phát ngay (`ALLOW_INTERRUPTIONS=true`), nghe câu mới; transcript ghi `interrupted=true` | Có (câu 27, `eval/interrupt_case.json`): bot dừng 0,83 s sau khi người dùng chen vào và trả lời đúng câu mới. Phát hiện câu trả lời bị ngắt không được ghi vào transcript (nội dung rỗng nên bị bỏ qua); đã sửa `bot.py`, chạy lại ra `interrupted: true`, dừng sau 0,84 s |
 | Provider lỗi 401/402/429/timeout | Phát hiện trước khi demo bằng `voice-agent check --online`; key sai thì sửa `.env` | Có, 2 lần: (1) key OpenRouter đặt nhầm vào endpoint OpenAI bị `check --online` báo HTTP 401. (2) Hết credit giữa phiên đánh giá: STT trả `402`, Pipecat coi là lỗi không fatal, **bot im lặng, người dùng không được báo gì**. Đề xuất: khi gặp `ErrorFrame` từ STT/TTS thì phát một câu cố định "Hệ thống đang gặp sự cố, bạn thử lại sau" |
 | Người dùng im lặng lâu | Bot chờ, không tự nói (chưa làm bài nâng cao D) | Chưa kiểm tra riêng; khoảng lặng 1–3 s giữa các câu trong phiên đánh giá không làm bot tự nói |
 
