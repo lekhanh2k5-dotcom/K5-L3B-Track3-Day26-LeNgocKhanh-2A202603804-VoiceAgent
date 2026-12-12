@@ -1,0 +1,8 @@
+[
+  {"question": "hạn chót nộp bài là mấy giờ", "expect": "Deadline nộp bài lab là khi nào, có được gia hạn không?"},
+  {"question": "tên repo fork phải đặt thế nào", "expect": "Đặt tên repo fork theo mẫu nào?"},
+  {"question": "GRPO với DAPO khác gì nhau trong lab", "expect": "Day 22 bài lab ngày 22 RLVR GRPO DAPO học tăng cường là gì?"},
+  {"question": "video demo phải quay cảnh gì", "expect": "Video demo Day 26 cần quay những gì?"},
+  {"question": "giá vàng hôm nay bao nhiêu", "expect": null},
+  {"question": "bài lab ngày | hai mươi tư làm gì", "expect": "Day 24 bài lab ngày 24 MCP A2A AI Gateway multi-agent làm gì?"}
+]

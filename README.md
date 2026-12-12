@@ -135,6 +135,14 @@ voice-agent eval                   # retrieval accuracy trên eval/questions.jso
 voice-agent latency                # latency mỗi lượt (mean/p50/p90) từ logs/transcript-*.jsonl
 ```
 
+Đo tự động không cần micro (đang chạy `voice-agent run` ở cửa sổ khác): câu hỏi được đọc bằng giọng
+tổng hợp và gửi qua WebRTC như trình duyệt.
+
+```bash
+python tools/synthetic_caller.py eval/tuning_questions.json --label thu
+python tools/summarize_run.py logs/synthetic-thu-*.json logs/transcript-<id>.jsonl
+```
+
 ## 3. Tuỳ chỉnh bằng `.env`
 
 | Nhóm | Biến | Ý nghĩa |
