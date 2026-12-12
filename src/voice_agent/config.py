@@ -60,6 +60,7 @@ class AgentConfig:
     stt_provider: str = "openai"
     stt_model: str = ""
     stt_base_url: str = ""
+    stt_prompt: str = ""
 
     tts_provider: str = "openai"
     tts_model: str = ""
@@ -114,6 +115,8 @@ class AgentConfig:
                     errors.append(f"{name}_BASE_URL chỉ dùng với {name}_PROVIDER=openai")
                 if not getattr(self, f"{kind}_model"):
                     errors.append(f"{name}_BASE_URL đã đặt thì phải đặt {name}_MODEL")
+        if self.stt_prompt and self.stt_provider != "openai":
+            errors.append("STT_PROMPT chỉ dùng với STT_PROVIDER=openai")
         if self.tts_provider == "cartesia" and not _looks_like_uuid(self.tts_voice):
             errors.append("TTS_VOICE với cartesia phải là voice id dạng UUID")
 
@@ -180,6 +183,7 @@ def load_config(env: Mapping[str, str] | None = None) -> AgentConfig:
         stt_provider=get("STT_PROVIDER", "openai").lower() or "openai",
         stt_model=get("STT_MODEL"),
         stt_base_url=get("STT_BASE_URL"),
+        stt_prompt=get("STT_PROMPT"),
         tts_provider=get("TTS_PROVIDER", "openai").lower() or "openai",
         tts_model=get("TTS_MODEL"),
         tts_base_url=get("TTS_BASE_URL"),

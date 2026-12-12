@@ -131,3 +131,16 @@ async def test_tts_http_error_becomes_error_frame(base_env):
     frames = [f async for f in tts.run_tts("Xin chào", "ctx")]
     assert len(frames) == 1 and isinstance(frames[0], ErrorFrame)
     assert "402" in frames[0].error
+
+
+def test_stt_prompt_passed_to_openai_stt(base_env):
+    cfg = load_config({**base_env, **COMPAT_ENV, "STT_PROMPT": "Thuật ngữ: GRPO, DAPO"})
+    cfg.validate()
+    assert build_stt(cfg)._settings.prompt == "Thuật ngữ: GRPO, DAPO"
+
+
+def test_stt_prompt_only_for_openai(base_env):
+    env = {**base_env, "STT_PROVIDER": "deepgram", "DEEPGRAM_API_KEY": "dg", "STT_MODEL": "",
+           "STT_PROMPT": "GRPO"}
+    with pytest.raises(ConfigError, match="STT_PROMPT chỉ dùng với STT_PROVIDER=openai"):
+        load_config(env).validate()

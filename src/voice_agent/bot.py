@@ -49,7 +49,19 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments, cfg: A
     stt = build_stt(cfg)
     llm = build_llm(cfg, build_system_prompt(cfg))
     tts = build_tts(cfg)
-    llm.register_function(SEARCH_KNOWLEDGE, make_knowledge_handler(kb, cfg))
+
+    def on_tool_result(query: str, result: dict) -> None:
+        top = result["results"][0] if result["results"] else None
+        transcript.write(
+            "tool",
+            query,
+            name=SEARCH_KNOWLEDGE,
+            found=result["found"],
+            top_question=top["question"] if top else None,
+            top_score=top["score"] if top else None,
+        )
+
+    llm.register_function(SEARCH_KNOWLEDGE, make_knowledge_handler(kb, cfg, on_tool_result))
 
     context = LLMContext(tools=ToolsSchema(standard_tools=[knowledge_tool_schema()]))
     user_aggregator, assistant_aggregator = LLMContextAggregatorPair(
@@ -136,6 +148,7 @@ def session_config_record(cfg: AgentConfig) -> dict[str, object]:
         "llm_max_tokens": cfg.llm_max_tokens,
         "llm_temperature": cfg.llm_temperature,
         "stt": f"{cfg.stt_provider}:{cfg.model_for('stt') or 'default'}",
+        "stt_prompt": bool(cfg.stt_prompt),
         "base_urls": {"llm": cfg.llm_base_url, "stt": cfg.stt_base_url, "tts": cfg.tts_base_url},
         "tts": f"{cfg.tts_provider}:{cfg.model_for('tts') or 'default'}",
         "tts_voice": cfg.tts_voice,

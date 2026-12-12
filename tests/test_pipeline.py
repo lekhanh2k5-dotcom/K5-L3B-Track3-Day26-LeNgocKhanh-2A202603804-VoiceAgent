@@ -91,3 +91,21 @@ def test_system_prompt_enforces_voice_and_grounding(base_env):
     assert "Mai" in prompt
     assert SEARCH_KNOWLEDGE in prompt
     assert "markdown" in prompt
+
+
+async def test_tool_handler_reports_each_call(base_env):
+    from voice_agent.knowledge import KnowledgeBase
+
+    cfg = load_config(base_env)
+    kb = KnowledgeBase.from_file(cfg.knowledge_path)
+    calls = []
+
+    class Params:
+        arguments = {"query": "câu hỏi"}
+
+        @staticmethod
+        async def result_callback(result):
+            pass
+
+    await make_knowledge_handler(kb, cfg, lambda q, r: calls.append((q, r["found"])))(Params())
+    assert calls == [("câu hỏi", True)]
