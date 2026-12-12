@@ -142,10 +142,12 @@ flowchart LR
    câu đệm không có trong tài liệu (câu 1, 2, 10). Đề xuất: thêm vào system prompt "không thêm lời
    khuyên ngoài tài liệu".
 
-**Chi phí thực tế.** Mọi lần chạy hôm nay (thử provider, 5 phiên tuning, 17 câu đánh giá) tốn khoảng
-1,1 USD trên OpenRouter (trường `usage_daily` của key), cao hơn nhiều so với cộng từ log (LLM khoảng
-0,03 USD, TTS khoảng 0,05 USD, STT khoảng 0,01 USD cho phiên 17 câu). Chưa xác định phần chênh nằm ở
-model nào; cần xem trang Activity của OpenRouter trước khi chạy nhiều hơn.
+**Chi phí.** Tính từ usage Pipecat ghi trong log (token LLM, ký tự TTS, giây audio STT) theo bảng
+giá OpenRouter, mọi phiên đo hôm nay (thử, 5 phiên tuning, 17 câu đánh giá, 30 câu hỏi tổng hợp
+của người gọi) tốn khoảng **0,22 USD**. Riêng phiên đánh giá 17 câu khoảng 0,09 USD, tức khoảng
+0,005 USD mỗi lượt, trong đó TTS chiếm khoảng 60%. Key OpenRouter dùng chung với một người khác,
+nên số "đã dùng" trên OpenRouter cao hơn và không phản ánh riêng bài này. Credit chung cạn giữa phiên
+đánh giá là lý do phiên dừng ở câu 17.
 
 ## 5. Bài nâng cao C — đo latency tự động
 
