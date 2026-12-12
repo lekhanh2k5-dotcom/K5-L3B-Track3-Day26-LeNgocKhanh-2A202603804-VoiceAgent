@@ -12,7 +12,7 @@
 Dài 1–2 phút, có đủ: một câu trả lời đúng, một câu ngoài phạm vi bị từ chối, một lần ngắt lời bot.
 Đặt quyền *Bất kỳ ai có đường liên kết đều xem được*.
 
-Link video: <dán link Google Drive vào đây>
+Link video: https://drive.google.com/file/d/14TdKme921PzgMOdZOWf5NnkmFgOW_Or9/view?usp=sharing
 
 Video là một **phiên thật** (session `91195081`, 1:46): `voice-agent run` + `tools/synthetic_caller.py
 eval/demo_script.json --record` đọc 3 câu hỏi bằng giọng tổng hợp qua WebRTC, ghi lại tiếng hỏi và
