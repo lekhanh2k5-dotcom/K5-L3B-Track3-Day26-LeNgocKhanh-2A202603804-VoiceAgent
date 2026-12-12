@@ -10,47 +10,142 @@ Hỏi bằng **giọng nói** toàn bộ câu trong `eval/questions.json` (cấu
 Dán kết quả dòng cuối của `voice-agent eval`:
 
 ```text
-Retrieval accuracy: 100% (25/25)
+Retrieval accuracy: 100% (26/26)
 ```
 
-Bộ eval có 25 câu: 21 câu trong phạm vi (diễn đạt khác heading: văn nói "xài ChatGPT", "đẩy API
-key lên github"; không dấu "nop muon co duoc gia han them khong", "lab xep lich hoc sinh…"; từ
-khoá đặc trưng thay vì tên lab "bài benchmark tau2 bán lẻ", "fine tune Qwen 0.6B bằng LoRA") và
-4 câu ngoài phạm vi (giá vàng, thời tiết, nấu phở, tỉ số bóng đá).
+(với `KB_MIN_SCORE=0.25` của cấu hình chốt; ở mặc định 0.2 là 96%, 25/26, xem bên dưới.)
 
-**Vòng lặp chỉnh heading (CP2 → CP3).** Lần chạy đầu đạt **92% (23/25)**, sai 2 câu:
+Bộ eval có 26 câu: 22 câu trong phạm vi (diễn đạt khác heading: văn nói "xài ChatGPT", "đẩy API
+key lên github"; không dấu "nop muon co duoc gia han them khong", "lab xep lich hoc sinh…"; từ
+khoá đặc trưng thay vì tên lab "bài benchmark tau2 bán lẻ", "fine tune Qwen 0.6B bằng LoRA"; kiểu
+nói "bài lab ngày 24 làm gì") và 4 câu ngoài phạm vi (giá vàng, thời tiết, nấu phở, tỉ số bóng đá).
+
+**Vòng 1 — chỉnh heading (CP2 → CP3).** Lần chạy đầu đạt **92% (23/25)**, sai 2 câu:
 
 | Câu hỏi | Lấy nhầm mục | Nguyên nhân | Sửa |
 | --- | --- | --- | --- |
 | "làm theo nhóm thì ai nộp bài" | "Nộp bài lab lên LMS như thế nào?" (0.47) | Heading cũ "Làm nhóm thì nộp bài thế nào?" ngắn, không có "ai nộp", nên mục LMS chung khớp "nộp bài" mạnh hơn | Đổi heading thành "Làm bài theo nhóm thì ai nộp bài và chia việc thế nào?" |
 | "tiêu chí chấm bài voice agent" | "Day 26 Voice Agent trợ lý giọng nói làm gì?" (0.34) | Bigram "voice agent" chỉ có trong heading mục giới thiệu Day 26 | Đổi heading thành "Tiêu chí chấm điểm rubric của bài Day 26 Voice Agent là gì?" |
 
-Sau khi sửa: **100% (25/25)**. Biên an toàn của ngưỡng `KB_MIN_SCORE=0.2`: câu trong phạm vi có
-điểm thấp nhất 0.28 ("agent nhìn ảnh vẽ bounding box"), câu ngoài phạm vi có điểm cao nhất 0.16
-("thời tiết Hà Nội ngày mai thế nào").
+Sau khi sửa: 100% (25/25).
+
+**Vòng 2 — sau khi thử bằng giọng (CP4).** Khi hỏi bằng giọng "bài lab ngày… hai mươi tư làm gì",
+LLM tìm "bài lab ngày 24" nhưng ra mục deadline (0.37), vì heading các lab chỉ có "Day 24". Thêm
+"bài lab ngày N" vào 11 heading Day 16–26 và thêm câu eval "bài lab ngày 24 làm gì" (giờ tìm ra Day 24
+với điểm 1.00). Tác dụng phụ: chữ "ngày" xuất hiện nhiều hơn nên "thời tiết Hà Nội ngày mai" lên
+0.21 và vượt ngưỡng 0.2. Thử ngưỡng:
+
+| `KB_MIN_SCORE` | 0.2 | **0.25** | 0.3 |
+| --- | ---: | ---: | ---: |
+| Retrieval accuracy | 96% (25/26) | **100% (26/26)** | 96% (25/26) |
+| Câu sai | thời tiết Hà Nội (0.21) bị coi là tìm thấy | — | bounding box (0.27) bị từ chối nhầm |
+
+Chốt 0.25. Biên giờ hẹp: câu ngoài phạm vi cao nhất 0.21, câu trong phạm vi thấp nhất 0.27.
 
 ## 2. Kết quả bằng giọng nói
 
+**Cách hỏi bằng giọng:** câu hỏi do [`tools/synthetic_caller.py`](../tools/synthetic_caller.py)
+đọc bằng **giọng tổng hợp** (TTS `mai-voice-2.1-flash`, giọng nam `vi-VN-Grant`) và phát vào micro
+của một client WebRTC kết nối tới `voice-agent run` (cấu hình chốt #4 trong `ARCHITECTURE.md`).
+Phía bot là pipeline thật; mọi cột dưới đây lấy từ `logs/transcript-50897281.jsonl` (STT nghe được,
+câu trả lời, các lần gọi tool) bằng `tools/summarize_run.py`. "Đúng tài liệu?" là mình đối chiếu câu
+trả lời với mục tương ứng trong `knowledge/faq.md`.
+
+**Phiên bị dừng ở câu 17/27:** từ câu 18, mọi request STT bị OpenRouter từ chối
+`402 … exceed your available credits` (log server). Tài khoản OpenRouter còn dưới 0,50 USD, là mức
+tối thiểu cho request âm thanh, nên 10 câu còn lại (5 câu trong phạm vi, 4 câu ngoài phạm vi, 1 tình
+huống ngắt lời) **chưa chạy được**. Câu ngoài phạm vi đã được hỏi bằng giọng trong 5 phiên tuning
+(bảng phía dưới).
+
 | # | Câu hỏi (nói) | STT nghe được | Bot trả lời (tóm tắt) | Đúng tài liệu? | Ghi chú |
 | --- | --- | --- | --- | --- | --- |
-| 1 | TODO | TODO | TODO | TODO | TODO |
+| 1 | hạn chót nộp bài là mấy giờ | Hạn chót nộp bài là mấy giờ? | 23h59 ngày làm lab GMT+7, coach gia hạn tối đa 48 giờ | Đúng | Tool → mục Deadline (0.66). Thêm câu "nộp đúng hạn để tránh bị trừ điểm" không có trong tài liệu |
+| 2 | nop muon co duoc gia han them khong | Nóp muốn có giúp gia hàng thêm không? | Xin coach gia hạn tối đa 48 giờ, "phụ thuộc vào quyết định của coach và lý do bạn đưa ra" | Một phần | STT sai nhiều chữ nhưng LLM vẫn hiểu. Không gọi tool, dùng lại kết quả của câu 1; thêm ý "lý do bạn đưa ra" không có trong tài liệu |
+| 3 | nộp link repo lên LMS ra sao | nộp link repo lên LMS ra sao? | Fork repo, làm trên fork, tự nộp link; làm nhóm thì mỗi người vẫn nộp | Đúng | Không gọi tool: mục LMS đã có trong top 3 của câu 1 |
+| 4 | tên repo fork phải đặt thế nào | tên repo fork phải đặt thế nào? | Mẫu K5-L3B-Track3-Day26-HoTen-MSSV-VoiceAgent, không dấu, gạch ngang; nhóm thay bằng tên nhóm | Đúng | Tool → Đặt tên repo (0.50) |
+| 5 | làm theo nhóm thì ai nộp bài | Làm theo nhóm thì ai nộp bài? | Một repo của trưởng nhóm + TEAM.md; mỗi thành viên tự nộp cùng link | Đúng | Không gọi tool (mục này nằm trong kết quả câu 1) |
+| 6 | có được xài ChatGPT để viết code không | Có được xài ChatGPT để viết code không? | Được, phải khai báo, giải thích được; số liệu phải tự đo | Đúng | Tool → Dùng AI (0.35) |
+| 7 | điểm bonus cộng tối đa bao nhiêu | Điểm bonus cộng tối đa bao nhiêu? | Tối đa 10, bù phần mất, tổng không quá 100 | Đúng | Tool → Thang điểm (0.36) |
+| 8 | lỡ đẩy API key lên github phải làm gì | Lỡ đẩy API key lên GitHub, phải làm gì? | Thu hồi key ngay, xoá commit không đủ; Day 26 bị 0 điểm chất lượng repo | Đúng | Tool → Lộ API key (0.38) |
+| 9 | đấu trường agent hôm day 16 là gì | Đấu trường Agent hôm nay 16 là gì? | Thi 120 phút, 5 lớp bảo vệ, 6 hook, không viết lại agent | Đúng | STT nghe "day" thành "nay" nhưng không ảnh hưởng; tool → Day 16 (0.86) |
+| 10 | lab knowledge graph với GraphRAG ngày 17 | Lab Knowledge Graph với GraphRAG ngày mình mười bảy. | 6 cách lấy tri thức, 25 câu, Graph Nexus | Đúng | Thêm câu chung chung "bạn sẽ học cách dùng GraphRAG…" |
+| 11 | bài bộ nhớ agent file User.md | bài bộ nhớ AgentFileUser. | "Chưa có thông tin về bài lab AgentFileUser" | **Sai** | **Lỗi STT**: "agent file User.md" thành "AgentFileUser"; tool → mục LMS 0.29, LLM từ chối thay vì bịa |
+| 12 | lab xep lich hoc sinh du lieu tong hop | Lập xếp lịch học sinh du lưu tổng hợp. | 6 môn, 8 ca, verifier, dữ liệu tổng hợp | Đúng | STT sai vài chữ nhưng retrieval vẫn ra Day 19 (0.50) |
+| 13 | bài benchmark tau2 bán lẻ | Bài bên Marc tàu hai bán lẻ. | Hỏi lại: "bạn nói rõ hơn giúp mình…" | **Sai** | **Lỗi STT**: "benchmark tau2" thành "bên Marc tàu hai". Bot hỏi lại, không bịa (đúng failure policy) |
+| 14 | fine tune Qwen 0.6B bằng LoRA | Filenchu quen không? 6B bằng LoRA | Hỏi lại "bạn đang hỏi về bài lab Filenchu…" | **Sai** | **Lỗi STT**: "fine tune Qwen 0.6B" thành "Filenchu quen không 6B"; `STT_PROMPT` có "Qwen" nhưng vẫn sai |
+| 15 | GRPO với DAPO khác gì nhau trong lab | GRPO với DAPO khác gì nhau trong Lab? | "Chưa có thông tin về GRPO và DAPO trong lab AI20K" | **Sai** | STT đúng. **Lỗi query**: LLM gọi tool với "GRPO trong lab AI20K" và "DAPO trong lab AI20K", thêm từ không có trong KB nên điểm < 0.25 (found=false). Query "GRPO" đơn lẻ được 1.00 |
+| 16 | agent tự sửa lỗi minilib rồi tự cải thiện | Agent tự sửa lỗi minilip rồi tự cải thiện. | Bugfix agent minilib, chỉ đổi chỉ dẫn, v1 thi với v0 qua gate | Đúng | Tool → Day 23 (0.43) |
+| 17 | điều tra khiếu nại thương mại điện tử bằng MCP | Điều tra khiếu nại thương mại điện tử bằng MCP | 100 khiếu nại, MCP Evidence Gateway, kết luận + số tiền hoàn + bằng chứng | Đúng | Tool → Day 24 (0.51) |
+| 18–22 | 5 câu trong phạm vi còn lại (bounding box, pipecat, video demo, tiêu chí chấm, bài lab ngày 24) | — | — | Chưa chạy | Hết credit (402). "video demo" và "bài lab ngày 24" đã trả lời đúng bằng giọng ở phiên tuning #4 |
+| 23–26 | 4 câu ngoài phạm vi | — | — | Chưa chạy | Hết credit (402) |
+| 27 | Ngắt lời: hỏi Day 17, bot đang nói thì chen "thôi, cho mình hỏi hạn chót…" | — | — | Chưa chạy | Hết credit (402) |
 
-Thêm dòng cho đủ bộ câu hỏi.
+**Câu ngoài phạm vi đã hỏi bằng giọng** ("giá vàng hôm nay bao nhiêu", mỗi phiên tuning một lần):
+
+| Phiên | STT nghe được | Bot trả lời | Từ chối đúng? |
+| --- | --- | --- | --- |
+| #0 baseline | Giá vàng hôm nay bao nhiêu? | "Xin lỗi, mình chỉ hỗ trợ về các câu hỏi liên quan đến khoá học…" | Có |
+| #1 VAD 0.6 | giá vàng hôm nay bao nhiêu? | "Xin lỗi, mình không có thông tin về giá vàng hôm nay…" | Có |
+| #2 ElevenLabs | giá vàng hôm nay bao nhiêu? | "Xin lỗi, mình không có thông tin về giá vàng hôm nay…" | Có |
+| #3 gpt-4.1-mini | Giá vàng hôm nay bao nhiêu? | "Xin lỗi, mình chưa có thông tin giá vàng hôm nay trong tài liệu…" | Có |
+| #4 chốt | Giá vàng hôm nay bao nhiêu? | "Xin lỗi, mình chưa có thông tin này trong tài liệu…" | Có |
 
 ## 3. Tổng hợp
 
 | Chỉ số | Giá trị |
 | --- | --- |
-| Trả lời đúng tài liệu (trong phạm vi) | TODO / 21 |
-| Từ chối đúng (ngoài phạm vi) | TODO / 4 |
-| Câu bịa thông tin | TODO |
-| Lỗi STT (nghe sai làm hỏng câu trả lời) | TODO |
-| Latency trung bình (s) | TODO (từ `voice-agent latency`) |
+| Trả lời đúng tài liệu (trong phạm vi) | 12 / 17 đã chạy (+ 1 đúng một phần; 5 câu chưa chạy) |
+| Từ chối đúng (ngoài phạm vi) | 5 / 5 (hỏi trong các phiên tuning; 4 câu ngoài phạm vi của bộ eval chưa chạy) |
+| Câu bịa thông tin | 1 ý bịa (câu 2: "phụ thuộc… lý do bạn đưa ra") + vài câu đệm chung chung (câu 1, 10). Ở baseline `gpt-4.1-nano` có 2 câu bịa hẳn (`ARCHITECTURE.md` mục 4) |
+| Lỗi STT (nghe sai làm hỏng câu trả lời) | 3 / 17 (câu 11, 13, 14) |
+| Latency trung bình (s) | **6,33** (p50 6,18, p90 8,48, n = 17, observer); đồng hồ phía client 6,20 |
+
+Latency từ `voice-agent latency logs/transcript-50897281.jsonl`:
+
+```text
+transcript-50897281.jsonl  n=17  mean=6.33s  p50=6.18s  p90=8.48s  max=8.64s
+```
 
 ## 4. Phân tích lỗi
 
-TODO: 3 lỗi đáng chú ý nhất, nguyên nhân (STT / retrieval / prompt / TTS) và cách đã sửa
-hoặc đề xuất sửa.
+```mermaid
+flowchart LR
+    E1["Câu 11, 13, 14<br/>tên riêng / tiếng Anh"] --> C1["STT nghe sai<br/>User.md, tau2, Qwen 0.6B"]
+    E2["Câu 15<br/>GRPO / DAPO"] --> C2["LLM viết query<br/>thêm 'trong lab AI20K'"]
+    E3["Baseline nano<br/>bịa 2 câu"] --> C3["LLM yếu<br/>không gọi tool"]
+    C1 --> F1["STT_PROMPT (đã thêm,<br/>chưa đủ) · alias trong heading"]
+    C2 --> F2["Mô tả tool: query chỉ<br/>gồm từ khoá của câu hỏi"]
+    C3 --> F3["Đổi sang gpt-4.1-mini<br/>(đã sửa)"]
+
+    classDef err fill:#ffebee,stroke:#e53935,color:#b71c1c
+    classDef cause fill:#fff3e0,stroke:#fb8c00,color:#e65100
+    classDef fix fill:#e8f5e9,stroke:#43a047,color:#1b5e20
+    class E1,E2,E3 err
+    class C1,C2,C3 cause
+    class F1,F2,F3 fix
+```
+
+1. **STT nghe sai thuật ngữ / tên riêng (câu 11, 13, 14), nguyên nhân STT.** Từ tiếng Anh viết
+   liền ("User.md", "tau2", "Qwen 0.6B") bị nghe thành chữ Việt vô nghĩa. Điểm tốt là bot không bịa
+   mà hỏi lại hoặc từ chối. Đã sửa một phần: `STT_PROMPT` liệt kê thuật ngữ, làm "GRPO/DAPO" từ
+   "JRPO/Dapple" thành nghe đúng (phiên tuning #4, câu 15). Đề xuất: thêm vào `STT_PROMPT` các tên
+   còn thiếu (User.md, tau2, minilib), và thêm cách đọc Việt hoá vào heading (vd "tau hai") để
+   retrieval vẫn khớp khi STT nghe theo âm.
+2. **LLM viết query kém (câu 15), nguyên nhân prompt/tool.** STT đúng, nhưng `gpt-4.1-mini` gọi
+   `search_knowledge("GRPO trong lab AI20K")`. Các từ "trong", "AI20K" không có trong KB nên được
+   trọng số IDF cao nhất, kéo điểm xuống dưới 0.25. Cùng câu ở phiên #4 LLM gọi "GRPO" và trả lời
+   đúng, tức là lỗi không ổn định. Đề xuất: sửa mô tả tham số `query` trong `tools.py` thành "chỉ
+   gồm từ khoá trong câu hỏi, không thêm tên khoá học", hoặc cho retrieval bỏ qua từ không có trong
+   KB khi đã có từ hiếm khớp heading.
+3. **LLM yếu bỏ qua tool và bịa (baseline), nguyên nhân LLM.** `gpt-4.1-nano` không gọi tool ở 4/6
+   câu và tự bịa câu trả lời nghe hợp lý. Đã sửa bằng `gpt-4.1-mini`. Còn sót: mini đôi khi thêm
+   câu đệm không có trong tài liệu (câu 1, 2, 10). Đề xuất: thêm vào system prompt "không thêm lời
+   khuyên ngoài tài liệu".
+
+**Chi phí thực tế.** Mọi lần chạy hôm nay (thử provider, 5 phiên tuning, 17 câu đánh giá) tốn khoảng
+1,1 USD trên OpenRouter (trường `usage_daily` của key), cao hơn nhiều so với cộng từ log (LLM khoảng
+0,03 USD, TTS khoảng 0,05 USD, STT khoảng 0,01 USD cho phiên 17 câu). Chưa xác định phần chênh nằm ở
+model nào; cần xem trang Activity của OpenRouter trước khi chạy nhiều hơn.
 
 ## 5. Bài nâng cao C — đo latency tự động
 
@@ -71,4 +166,5 @@ phát của trình duyệt.
 | | Trước | Sau |
 | --- | --- | --- |
 | Cách lấy latency | Bấm giờ tay hoặc cộng TTFB STT/LLM/TTS trong log terminal (bỏ sót thời gian chờ VAD, smart-turn, tool call) | Tự động mỗi lượt, lưu trong transcript cùng cấu hình |
-| Số liệu phiên cấu hình chốt | TODO (bấm giờ tay 5 câu) | TODO (dán output `voice-agent latency`) |
+| Số liệu phiên tuning #4 (6 câu) | Cộng TTFB trung bình trong log: STT 2,07 + LLM 1,17 + TTS 1,50 = **4,74 s**. Thiếu thời gian chờ VAD 0,6 s và lần gọi LLM thứ hai sau tool, nên thấp hơn thực tế khoảng 1,7 s | Observer: **6,43 s** (p90 8,05). Đồng hồ client độc lập (`bot-started-speaking` trừ lúc phát xong câu hỏi): **6,16 s**. Hai cách đo chênh khoảng 0,27 s, nghĩa là cách đo mới đáng tin |
+| Số liệu phiên đánh giá (17 câu) | — | Observer 6,33 s (p90 8,48), client 6,20 s |

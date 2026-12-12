@@ -19,4 +19,5 @@ Link video: <dán link Google Drive vào đây>
 | Công cụ | Dùng cho phần nào |
 | --- | --- |
 | Claude Code (Claude Opus 5.5) | Soạn nháp `knowledge/faq.md` từ README/SUBMISSION/RUBRIC của các repo lab Day 16–26 (mình đã đối chiếu lại nội dung), viết `eval/questions.json`, viết code + test cho STT/TTS qua OpenRouter (`compat_tts.py`, `STT_BASE_URL`, `TTS_BASE_URL`) và bài nâng cao C (đo latency tự động: `latency.py`, lệnh `voice-agent latency`), soạn khung `ARCHITECTURE.md` và `docs/EVALUATION.md` |
-| — | Số liệu latency, transcript và kết quả đánh giá bằng giọng nói là do mình chạy thật và lấy từ `logs/`, không do AI tạo |
+| Claude Code (Claude Opus 5.5) | Viết `tools/synthetic_caller.py` và `tools/summarize_run.py`, **chạy** các phiên đo CP4 (5 cấu hình × 6 câu) và CP5 (17/27 câu, dừng vì hết credit) bằng giọng tổng hợp qua WebRTC tới `voice-agent run`, rồi điền bảng trong `ARCHITECTURE.md` mục 4–5 và `docs/EVALUATION.md` |
+| Lưu ý về số liệu | Mọi con số latency, transcript và kết quả đều lấy từ lần chạy thật của pipeline (`logs/transcript-*.jsonl`, `logs/synthetic-*.json`, log TTFB của Pipecat), không do AI tự nghĩ ra. Câu hỏi được đọc bằng **giọng tổng hợp**, không phải giọng người; cột "Đúng tài liệu?" do Claude đối chiếu với `knowledge/faq.md`, mình đã đọc lại. Video demo do mình tự quay bằng giọng thật |
